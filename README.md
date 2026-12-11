@@ -1,84 +1,107 @@
 # Appointment Registration & Notification System
 
-Two screens, one Node.js server, JSON files for storage (via KeshavSoft's `@keshavsoft/kschema`).
+> A small Node.js app where a doctor registers patients and calls appointments, and a waiting-room display shows the current call live, with sound.
 
-| Screen | URL | Purpose |
-|---|---|---|
-| Registration / Doctor | `http://localhost:3000/` | Register patients, list, call, change status, delete |
-| Display | `http://localhost:3000/display` | Shows the currently called appointment, live |
+[![Node.js](https://img.shields.io/badge/Node.js-18.20+-green)](https://nodejs.org)
+[![kschema](https://img.shields.io/badge/KeshavSoft-kschema-blue)](https://github.com/keshavsoft/kschema)
+[![Storage](https://img.shields.io/badge/Storage-JSON-orange)](#keshavsoft-packages-used)
 
-## Install and run
+---
 
-Requires Node.js >= 18.20 and npm.
+## What It Does
 
-```bash
-git clone <your-repo-url> && cd <repo>
-npm install        # installs @keshavsoft/kschema (the only dependency)
-npm start          # http://localhost:3000
-npm test           # end-to-end smoke test of the API (uses a temp data folder)
-```
+1. **Registers a patient** with name and mobile number and generates an appointment number (`A-001`)
+2. **Saves** the appointment to a JSON file
+3. **Calls an appointment** with one button; status moves Waiting → Called → Completed
+4. **Updates the display screen instantly** with the called number and patient name
+5. **Plays a beep and a voice announcement** when an appointment is called
 
-Open `/` on the doctor PC and `/display` on the waiting-room screen (any number of display screens work).
-On the display screen click **Enable sound** once (browsers block audio until a click).
+Bonus: live updates (SSE), multiple display screens, current appointment restored after a browser refresh.
 
-## KeshavSoft repositories / packages used
+---
 
-| Package | Repo | Used for |
-|---|---|---|
-| `@keshavsoft/kschema` v1.18.x | https://github.com/keshavsoft/kschema | All JSON-file CRUD: `insertWithChecks`, `findAll`, `findByPk`, `filterByColumns`, `updateWithChecks`, `deleteWithChecks`, plus schema validation (required / length / pattern / enum) |
+## Screenshots
 
-How it is wired in:
+**Registration / Doctor** (`/`)
 
-- `schemas/appointments.json` and `schemas/meta.json` define the tables and validation rules.
-- `src/db.js` loads kschema (`kschema.loadConfig({ DataPath, SchemaPath })`) and opens the two tables.
-- `src/appointments.js` calls only kschema's `query.*` / `mutate.*` functions; there is no hand-written file I/O.
+![Registration / Doctor screen](docs/doctor.png)
 
-Notes from reading the kschema source (useful when explaining the code):
+**Display** (`/display`)
 
-- The v18 API differs from the package README: it is `table(name).query.findAll()` and `table(name).mutate.insertWithChecks()`, and the config keys are `DataPath` / `SchemaPath`.
-- `updateWithChecks` / `deleteWithChecks` match rows on a field literally named `pk`, so the primary-key column in each schema is called `pk`. The API exposes it as `id` (`toApi()` in `src/appointments.js`).
-- Partial updates fail schema validation, so updates pass the full row (`{ ...existing, status: "Called" }`).
-- kschema is ESM-only, so the CommonJS app loads it with `import()`.
-- Its auto-key is `max(pk) + 1`, which would reuse a number after deleting the newest appointment. The app keeps its own counter in the `meta` table so numbers never repeat.
+![Display screen](docs/display.png)
 
-KeshavSoft packages looked at but not used: the `json-api-builder-*` family generates a complete Hono backend from a JSON spec (a code generator, not a runtime store), and `json-renderers` / `@keshavsoft/json-to-dom` are browser UI renderers. Plain HTML/JS was enough for these two screens.
+---
 
 ## Architecture
 
 ```
-Browser (doctor)  --REST-->  server.js --> src/appointments.js --> src/db.js --> @keshavsoft/kschema --> data/*.json
-Browser (display) <--SSE---  server.js  (broadcasts on register / call / status / delete)
+Doctor screen  --REST-->  server.js --> src/appointments.js --> src/db.js --> kschema --> data/*.json
+Display screen <--SSE---  server.js  (pushes every register / call / status change)
 ```
 
-- `server.js` – routes, static files, Server-Sent Events
-- `src/appointments.js` – business rules (numbering `A-001`, status transitions, "calling next completes previous")
-- `src/db.js` – opens the kschema tables
-- `schemas/` – table definitions and validation rules
-- `data/appointments.json`, `data/meta.json` – the stored JSON (created on first run, git-ignored because it holds patient data)
-- `public/` – plain HTML/CSS/JS for both screens
+---
 
-### API
-| Method | Path | Action |
+## KeshavSoft Packages Used
+
+| Package | Used for |
+|---|---|
+| [`@keshavsoft/kschema`](https://github.com/keshavsoft/kschema) | All JSON file CRUD and schema validation |
+
+How it is used:
+
+- `schemas/*.json` define the tables and validation rules (name length, 10-digit mobile, status values)
+- `src/db.js` loads the tables, `src/appointments.js` calls `insertWithChecks`, `findAll`, `findByPk`, `filterByColumns`, `updateWithChecks`, `deleteWithChecks`
+- The primary key column is named `pk` because kschema updates and deletes match on it; the API returns it as `id`
+- A small `meta` table keeps the appointment counter so a number is never reused
+
+**Additional dependencies:** none. Everything else is built-in Node.js and browser APIs.
+
+---
+
+## Project Structure
+
+```
+appointment-registration-system/
+├── public/                # doctor and display screens (HTML, CSS, JS)
+├── schemas/               # kschema table definitions
+├── src/
+│   ├── db.js              # opens the kschema tables
+│   └── appointments.js    # register, call, status, delete
+├── test/smoke.test.js     # end-to-end API test
+├── docs/                  # screenshots
+└── server.js              # REST API + live updates (SSE)
+```
+
+`data/` is created on first run and is git-ignored.
+
+---
+
+## Getting Started
+
+Requires Node.js 18.20+ and npm.
+
+```bash
+git clone https://github.com/VinayParmar555/appointment-registration-system.git
+cd appointment-registration-system
+npm install
+npm start
+```
+
+- Doctor screen: http://localhost:3000/
+- Display screen: http://localhost:3000/display (click **Enable sound** once)
+
+Run the tests with `npm test`.
+
+---
+
+## API Endpoints
+
+| Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/appointments` | list |
-| POST | `/api/appointments` | register `{name, mobile}` |
-| POST | `/api/appointments/:id/call` | call (previous "Called" becomes "Completed") |
-| PATCH | `/api/appointments/:id/status` | `{status: Waiting / Called / Completed}` |
-| DELETE | `/api/appointments/:id` | delete |
-| GET | `/api/current` | currently called appointment (refresh recovery) |
-| GET | `/events` | SSE stream |
-
-### Bonus features done
-Live updates (SSE), notification beep (Web Audio), spoken announcement (Web Speech), multiple display screens, recovery of the current appointment after a browser refresh.
-
-## Additional dependencies
-None beyond `@keshavsoft/kschema`. Everything else is built-in Node.js and browser APIs.
-
-## Screenshots
-**Registration / Doctor screen**
-
-![Registration / Doctor screen](docs/doctor.png)
-
-**Display screen**
-
-![Display screen](docs/display.png)
+| `GET` | `/api/appointments` | List appointments |
+| `POST` | `/api/appointments` | Register `{name, mobile}` |
+| `POST` | `/api/appointments/:id/call` | Call an appointment |
+| `PATCH` | `/api/appointments/:id/status` | Set `Waiting`, `Called` or `Completed` |
+| `DELETE` | `/api/appointments/:id` | Delete |
+| `GET` | `/api/current` | Currently called appointment |
+| `GET` | `/events` | Live update stream (SSE) |
