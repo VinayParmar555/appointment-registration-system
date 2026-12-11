@@ -58,6 +58,19 @@ server.listen(0, async () => {
     const saved = JSON.parse(require("node:fs").readFileSync(file, "utf8"));
     assert.ok(Array.isArray(saved) && saved.some((r) => r.number === "A-005" && r.status === "Called"));
 
+    // live updates arrive over the WebSocket: register -> "registered", call -> "called"
+    const WebSocket = require("ws");
+    const events = [];
+    const sock = new WebSocket(base.replace("http", "ws") + "/ws");
+    sock.on("message", (m) => events.push(JSON.parse(m)));
+    await new Promise((resolve) => sock.on("open", resolve));
+    const live = (await call(base, "/api/appointments", "POST", { name: "Mohan", mobile: "9876543277" })).data;
+    await call(base, `/api/appointments/${live.id}/call`, "POST");
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.deepStrictEqual(events.map((e) => e.event), ["registered", "called"]);
+    assert.strictEqual(events[1].data.number, live.number);
+    sock.close();
+
     console.log("All smoke tests passed ✔");
     process.exitCode = 0;
   } catch (e) { console.error(e); process.exitCode = 1; }
