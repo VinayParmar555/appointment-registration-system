@@ -1,0 +1,17 @@
+{
+  "name": "appointment-registration-notification",
+  "version": "1.0.0",
+  "description": "Appointment registration + live display system (Node.js, JSON file storage, SSE)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.test.js"
+  },
+  "engines": {
+    "node": ">=18.20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@keshavsoft/kschema": "^1.18.1"
+  }
+}
