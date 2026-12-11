@@ -1,7 +1,8 @@
-// Plain Node.js HTTP server: REST API + Server-Sent Events (live updates) + static files.
+// Plain Node.js HTTP server: REST API + WebSocket (live updates) + static files.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const { WebSocketServer } = require("ws");
 const { openDb } = require("./src/db");
 const { createAppointmentService, HttpError } = require("./src/appointments");
 
@@ -11,11 +12,13 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 
 const service = createAppointmentService(openDb(DATA_DIR)); // JSON tables via @keshavsoft/kschema
 
-// ---------- live updates (SSE) ----------
-const clients = new Set();
+// ---------- live updates (WebSocket on /ws) ----------
+const wss = new WebSocketServer({ noServer: true });
 function broadcast(event, payload) {
-  const msg = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
-  for (const res of clients) res.write(msg);
+  const msg = JSON.stringify({ event, data: payload });
+  for (const client of wss.clients) {
+    if (client.readyState === 1) client.send(msg); // 1 = OPEN
+  }
 }
 
 // ---------- helpers ----------
@@ -100,23 +103,19 @@ async function handleApi(req, res, pathname) {
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, "http://localhost");
   try {
-    if (pathname === "/events") {
-      res.writeHead(200, {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        Connection: "keep-alive",
-      });
-      res.write("retry: 2000\n\n");
-      clients.add(res);
-      req.on("close", () => clients.delete(res));
-      return;
-    }
     if (pathname.startsWith("/api/")) return await handleApi(req, res, pathname);
     serveStatic(req, res, pathname);
   } catch (err) {
     sendJson(res, err.status || 500, { error: err.status ? err.message : "Internal server error" });
     if (!err.status) console.error(err);
   }
+});
+
+// browsers connect to ws://host/ws; anything else is refused
+server.on("upgrade", (req, socket, head) => {
+  const { pathname } = new URL(req.url, "http://localhost");
+  if (pathname !== "/ws") return socket.destroy();
+  wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
 });
 
 if (require.main === module) {
