@@ -80,7 +80,11 @@ document.getElementById("regForm").addEventListener("submit", async (e) => {
   }
 });
 
-// keep the doctor screen in sync if another tab changes data
-const es = new EventSource("/events");
-["registered", "called", "status", "removed"].forEach((ev) => es.addEventListener(ev, load));
+// keep the doctor screen in sync if another tab changes data (WebSocket, reconnects itself)
+function connect() {
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onmessage = load;
+  ws.onclose = () => setTimeout(connect, 2000);
+}
+connect();
 load();
