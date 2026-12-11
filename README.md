@@ -75,4 +75,10 @@ Live updates (SSE), notification beep (Web Audio), spoken announcement (Web Spee
 None beyond `@keshavsoft/kschema`. Everything else is built-in Node.js and browser APIs.
 
 ## Screenshots
-_Add screenshots of both screens here (`docs/doctor.png`, `docs/display.png`)._
+**Registration / Doctor screen**
+
+![Registration / Doctor screen](docs/doctor.png)
+
+**Display screen**
+
+![Display screen](docs/display.png)
