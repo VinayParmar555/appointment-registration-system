@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doctor / Registration</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Registration / Doctor</h1>
+    <a href="/display" target="_blank">Open display screen ↗</a>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Register patient</h2>
+      <form id="regForm">
+        <input id="name" placeholder="Patient name" required minlength="2" autocomplete="off">
+        <input id="mobile" placeholder="Mobile (10 digits)" required inputmode="numeric" maxlength="10" pattern="\d{10}">
+        <button type="submit">Register</button>
+      </form>
+      <div id="formMsg" class="msg"></div>
+    </section>
+
+    <section class="card">
+      <h2>Appointments</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>No.</th><th>Name</th><th>Mobile</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="msg">No appointments yet.</div>
+    </section>
+  </main>
+  <script src="/doctor.js"></script>
+</body>
+</html>
