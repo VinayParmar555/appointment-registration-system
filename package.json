@@ -12,6 +12,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@keshavsoft/kschema": "^1.18.1"
+    "@keshavsoft/kschema": "^1.18.1",
+    "ws": "^8.23.2"
   }
 }
