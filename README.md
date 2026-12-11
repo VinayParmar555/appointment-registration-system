@@ -2,6 +2,9 @@
 
 > A small Node.js app where a doctor registers patients and calls appointments, and a waiting-room display shows the current call live, with sound.
 
+**Live demo:** [Doctor screen](https://appointment-registration-system.onrender.com/) | [Display screen](https://appointment-registration-system.onrender.com/display)
+(free hosting: the first load can take about a minute, and data resets when the app restarts)
+
 [![Node.js](https://img.shields.io/badge/Node.js-18.20+-green)](https://nodejs.org)
 [![kschema](https://img.shields.io/badge/KeshavSoft-kschema-blue)](https://github.com/keshavsoft/kschema)
 [![Storage](https://img.shields.io/badge/Storage-JSON-orange)](#keshavsoft-packages-used)
