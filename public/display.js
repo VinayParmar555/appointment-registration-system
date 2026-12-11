@@ -57,13 +57,20 @@ async function loadCurrent() {
   render(await res.json());
 }
 
-const es = new EventSource("/events");
-es.onopen = () => { $("dot").classList.add("on"); $("conn").textContent = "live"; loadCurrent(); };
-es.onerror = () => { $("dot").classList.remove("on"); $("conn").textContent = "reconnecting…"; };
+function connect() {
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
 
-es.addEventListener("called", (e) => {
-  const a = JSON.parse(e.data);
-  render(a); flash(); beep(); announce(a);
-});
-es.addEventListener("status", async () => loadCurrent());   // status change of any appointment
-es.addEventListener("removed", async () => loadCurrent());
+  ws.onopen = () => { $("dot").classList.add("on"); $("conn").textContent = "live"; loadCurrent(); };
+
+  ws.onclose = () => {                                      // server restarted / network blip
+    $("dot").classList.remove("on"); $("conn").textContent = "reconnecting…";
+    setTimeout(connect, 2000);                              // reconnect, then recover the current appointment
+  };
+
+  ws.onmessage = (e) => {
+    const { event, data } = JSON.parse(e.data);
+    if (event === "called") { render(data); flash(); beep(); announce(data); }
+    else if (event === "status" || event === "removed") loadCurrent();   // status change of any appointment
+  };
+}
+connect();
