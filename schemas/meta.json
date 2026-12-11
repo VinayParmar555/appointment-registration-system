@@ -1,0 +1,8 @@
+{
+  "table": "meta",
+  "columns": [
+    { "field": "pk",         "type": "number", "primary": true, "isConsider": true },
+    { "field": "lastNumber", "type": "number", "isConsider": true, "min": 0 },
+    { "field": "currentId",  "type": "number", "isConsider": true }
+  ]
+}
