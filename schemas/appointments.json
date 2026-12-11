@@ -1,0 +1,12 @@
+{
+  "table": "appointments",
+  "columns": [
+    { "field": "pk",        "type": "number", "primary": true, "isConsider": true },
+    { "field": "number",    "type": "text",   "isConsider": true },
+    { "field": "name",      "type": "text",   "isInput": true, "isConsider": true, "minLength": 2, "maxLength": 60 },
+    { "field": "mobile",    "type": "text",   "isInput": true, "isConsider": true, "pattern": "^\\d{10}$" },
+    { "field": "status",    "type": "text",   "isConsider": true, "enum": ["Waiting", "Called", "Completed"], "defaultValue": "Waiting" },
+    { "field": "createdAt", "type": "text",   "isConsider": true },
+    { "field": "calledAt",  "type": "text",   "isConsider": true }
+  ]
+}
