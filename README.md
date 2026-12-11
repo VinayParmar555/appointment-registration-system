@@ -16,7 +16,7 @@
 4. **Updates the display screen instantly** with the called number and patient name
 5. **Plays a beep and a voice announcement** when an appointment is called
 
-Bonus: live updates (SSE), multiple display screens, current appointment restored after a browser refresh.
+Bonus: WebSocket live updates, multiple display screens, voice announcement, current appointment restored after a browser refresh.
 
 ---
 
@@ -36,7 +36,7 @@ Bonus: live updates (SSE), multiple display screens, current appointment restore
 
 ```
 Doctor screen  --REST-->  server.js --> src/appointments.js --> src/db.js --> kschema --> data/*.json
-Display screen <--SSE---  server.js  (pushes every register / call / status change)
+Both screens  <-WebSocket- server.js  (pushes every register / call / status change)
 ```
 
 ---
@@ -54,7 +54,7 @@ How it is used:
 - The primary key column is named `pk` because kschema updates and deletes match on it; the API returns it as `id`
 - A small `meta` table keeps the appointment counter so a number is never reused
 
-**Additional dependencies:** none. Everything else is built-in Node.js and browser APIs.
+**Additional dependencies:** [`ws`](https://github.com/websockets/ws), the standard WebSocket library for Node.js. It is needed because Node.js has no built-in WebSocket server (browsers do). Everything else is built-in Node.js and browser APIs.
 
 ---
 
@@ -69,7 +69,7 @@ appointment-registration-system/
 │   └── appointments.js    # register, call, status, delete
 ├── test/smoke.test.js     # end-to-end API test
 ├── docs/                  # screenshots
-└── server.js              # REST API + live updates (SSE)
+└── server.js              # REST API + WebSocket live updates
 ```
 
 `data/` is created on first run and is git-ignored.
@@ -104,4 +104,4 @@ Run the tests with `npm test`.
 | `PATCH` | `/api/appointments/:id/status` | Set `Waiting`, `Called` or `Completed` |
 | `DELETE` | `/api/appointments/:id` | Delete |
 | `GET` | `/api/current` | Currently called appointment |
-| `GET` | `/events` | Live update stream (SSE) |
+| `WS` | `/ws` | Live updates (WebSocket) |
